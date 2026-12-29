@@ -1,17 +1,15 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { retiredSiteRedirect } from "@/lib/retired-site";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
   const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
   const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim().split(":")[0];
   const host = forwardedHost ?? request.headers.get("host")?.split(":")[0];
-  if (host === "aimejay.com" || host === "www.aimejay.com" || host === "www.automatemejay.com") {
-    const destination = request.nextUrl.clone();
-    destination.hostname = "automatemejay.com";
-    destination.protocol = "https:";
-    destination.port = "";
-    const response = NextResponse.redirect(destination, 308);
+  const retired = retiredSiteRedirect(host, request.nextUrl.pathname);
+  if (retired) {
+    const response = NextResponse.redirect(retired, 308);
     response.headers.set("x-request-id", requestId);
     return response;
   }
